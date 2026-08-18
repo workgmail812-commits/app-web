@@ -1,0 +1,109 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      "$uid": {
+        ".read": "$uid === auth.uid",
+        ".write": "$uid === auth.uid",
+        ".validate": "newData.hasChildren(['id', 'email', 'fullName', 'role'])",
+
+        "role": {
+          ".validate": "newData.val() === 'attendee' || newData.val() === 'organizer' || newData.val() === 'admin'"
+        },
+
+        "savedEvents": {
+          "$eventId": {
+            ".read": "$uid === auth.uid",
+            ".write": "$uid === auth.uid",
+            ".validate": "newData.isBoolean()"
+          }
+        }
+      },
+
+      "$adminRead": {
+        ".read": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+      }
+    },
+
+    "organizers": {
+      ".read": "auth !== null",
+
+      "$uid": {
+        ".write": "$uid === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin'",
+        ".validate": "newData.hasChildren(['userId', 'organizationName'])",
+
+        "verified": {
+          ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+        }
+      }
+    },
+
+    "events": {
+      ".read": true,
+
+      "$eventId": {
+        ".write": "auth !== null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'organizer' && (!data.exists() || data.child('organizerId').val() === auth.uid)))",
+        ".validate": "newData.hasChildren(['id', 'title', 'organizerId', 'city', 'status', 'date', 'venueName'])",
+
+        "status": {
+          ".validate": "newData.val() === 'published' || newData.val() === 'draft' || newData.val() === 'sold_out' || newData.val() === 'completed' || newData.val() === 'cancelled'"
+        }
+      }
+    },
+
+    "tickets": {
+      "$ticketId": {
+        ".read": "auth !== null && (data.child('userId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'organizer' || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        ".write": "auth !== null",
+        ".validate": "newData.hasChildren(['id', 'orderId', 'eventId', 'userId', 'holderName', 'holderEmail', 'qrCode', 'tierName', 'status'])",
+
+        "status": {
+          ".validate": "newData.val() === 'valid' || newData.val() === 'used' || newData.val() === 'cancelled' || newData.val() === 'refunded'"
+        }
+      }
+    },
+
+    "orders": {
+      "$orderId": {
+        ".read": "auth !== null && (data.child('userId').val() === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        ".write": "auth !== null",
+        ".validate": "newData.hasChildren(['id', 'userId', 'eventId', 'total', 'status', 'paymentMethod'])",
+
+        "status": {
+          ".validate": "newData.val() === 'pending' || newData.val() === 'confirmed' || newData.val() === 'failed' || newData.val() === 'refunded' || newData.val() === 'cancelled'"
+        },
+
+        "paymentMethod": {
+          ".validate": "newData.val() === 'jazzcash' || newData.val() === 'easypaisa' || newData.val() === 'card' || newData.val() === 'bank_transfer' || newData.val() === 'gate'"
+        }
+      }
+    },
+
+    "notifications": {
+      "$uid": {
+        ".read": "$uid === auth.uid",
+        ".write": "$uid === auth.uid || root.child('users').child(auth.uid).child('role').val() === 'admin'",
+
+        "$notifId": {
+          ".validate": "newData.hasChildren(['id', 'title', 'message', 'type'])"
+        }
+      }
+    },
+
+    "reports": {
+      ".read": "auth !== null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
+      ".write": "auth !== null",
+
+      "$reportId": {
+        ".validate": "newData.hasChildren(['id', 'targetType', 'reason', 'reporterId', 'status'])",
+
+        "status": {
+          ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'",
+          ".validate": "newData.val() === 'pending' || newData.val() === 'reviewed' || newData.val() === 'resolved' || newData.val() === 'dismissed'"
+        }
+      }
+    }
+  }
+}
